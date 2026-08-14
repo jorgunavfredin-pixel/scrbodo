@@ -1,0 +1,491 @@
+<title>KlikQRIS Payment Flow</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --surface-2: #eceef1;
+    --ink: #1a1d21;
+    --ink-soft: #565c66;
+    --ink-faint: #8b929c;
+    --line: #d9dde2;
+    --line-soft: #e6e9ed;
+    /* accent: KlikQRIS "scan" teal — carries the primary/webhook path */
+    --accent: #0a8f82;
+    --accent-soft: #d3ece9;
+    --accent-ink: #06655c;
+    /* fallback path — amber, the "backup" signal */
+    --fallback: #b4690e;
+    --fallback-soft: #f6e6cf;
+    /* semantic */
+    --ok: #1a7f4b;
+    --ok-soft: #d6ecdd;
+    --warn: #a4562a;
+    --danger: #b3261e;
+    --danger-soft: #f4d9d7;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+    --maxw: 940px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14171b;
+      --surface: #1c2026;
+      --surface-2: #23282f;
+      --ink: #e8eaed;
+      --ink-soft: #a8afb9;
+      --ink-faint: #6f7681;
+      --line: #333a43;
+      --line-soft: #282e35;
+      --accent: #35b8aa;
+      --accent-soft: #143530;
+      --accent-ink: #6fd6ca;
+      --fallback: #e2a24a;
+      --fallback-soft: #3a2c15;
+      --ok: #4cc47e;
+      --ok-soft: #16301f;
+      --warn: #d98a5a;
+      --danger: #e5675f;
+      --danger-soft: #3a1c1a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14171b;
+    --surface: #1c2026;
+    --surface-2: #23282f;
+    --ink: #e8eaed;
+    --ink-soft: #a8afb9;
+    --ink-faint: #6f7681;
+    --line: #333a43;
+    --line-soft: #282e35;
+    --accent: #35b8aa;
+    --accent-soft: #143530;
+    --accent-ink: #6fd6ca;
+    --fallback: #e2a24a;
+    --fallback-soft: #3a2c15;
+    --ok: #4cc47e;
+    --ok-soft: #16301f;
+    --warn: #d98a5a;
+    --danger: #e5675f;
+    --danger-soft: #3a1c1a;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.6;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 24px 96px; }
+
+  header.hero {
+    max-width: var(--maxw);
+    margin: 0 auto;
+    padding: 56px 24px 36px;
+  }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent-ink);
+    margin: 0 0 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .eyebrow::before {
+    content: "";
+    width: 26px; height: 2px;
+    background: var(--accent);
+    display: inline-block;
+  }
+  h1 {
+    font-size: clamp(30px, 5vw, 46px);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    margin: 0 0 16px;
+    text-wrap: balance;
+    font-weight: 700;
+  }
+  .lede {
+    font-size: 18px;
+    color: var(--ink-soft);
+    max-width: 62ch;
+    margin: 0;
+  }
+  .lede b { color: var(--ink); font-weight: 600; }
+
+  .rule {
+    height: 1px; background: var(--line);
+    max-width: var(--maxw); margin: 0 auto;
+  }
+
+  h2 {
+    font-size: 22px;
+    letter-spacing: -0.01em;
+    margin: 52px 0 6px;
+    font-weight: 700;
+    display: flex; align-items: baseline; gap: 12px;
+  }
+  h2 .num {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+  h2 + .sub { color: var(--ink-faint); margin: 0 0 24px; font-size: 15px; }
+
+  h3 { font-size: 16px; margin: 28px 0 8px; font-weight: 650; }
+
+  p { margin: 0 0 14px; }
+  a { color: var(--accent-ink); }
+
+  code, .mono { font-family: var(--mono); font-size: 0.88em; }
+  p code, li code, td code {
+    background: var(--surface-2);
+    padding: 1px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--line-soft);
+    white-space: nowrap;
+  }
+
+  figure { margin: 0; }
+  .figframe {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 28px 24px 18px;
+    overflow-x: auto;
+  }
+  .figframe svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+  figcaption {
+    color: var(--ink-faint);
+    font-size: 13.5px;
+    margin-top: 14px;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 18px;
+    margin: 18px 0 4px;
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .swatch { width: 26px; height: 0; border-top-width: 3px; border-top-style: solid; display: inline-block; }
+  .sw-primary { border-color: var(--accent); }
+  .sw-fallback { border-color: var(--fallback); border-top-style: dashed; }
+  .sw-fail { border-color: var(--danger); }
+
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 8px 0; }
+  @media (max-width: 640px) { .cards { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .card.primary { border-left: 3px solid var(--accent); }
+  .card.fallback { border-left: 3px solid var(--fallback); }
+  .card h3 { margin-top: 0; display: flex; align-items: center; gap: 8px; }
+  .tag {
+    font-family: var(--mono);
+    font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 3px 8px; border-radius: 20px; font-weight: 600;
+  }
+  .tag.primary { background: var(--accent-soft); color: var(--accent-ink); }
+  .tag.fallback { background: var(--fallback-soft); color: var(--fallback); }
+  .card p { font-size: 14.5px; color: var(--ink-soft); margin-bottom: 0; }
+
+  table {
+    width: 100%; border-collapse: collapse; margin: 4px 0 8px;
+    font-size: 14px;
+  }
+  .tablewrap { overflow-x: auto; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+  th {
+    font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--ink-faint); font-weight: 600;
+    border-bottom: 1px solid var(--line);
+  }
+  td:first-child { white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 18px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.65;
+    margin: 8px 0 16px;
+  }
+  pre .c { color: var(--ink-faint); }
+  pre .k { color: var(--accent-ink); }
+
+  .note {
+    display: flex; gap: 14px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin: 16px 0;
+  }
+  .note.warn { border-left-color: var(--warn); }
+  .note.danger { border-left-color: var(--danger); }
+  .note .ic { font-family: var(--mono); font-weight: 700; color: var(--accent-ink); flex-shrink: 0; }
+  .note.warn .ic { color: var(--warn); }
+  .note.danger .ic { color: var(--danger); }
+  .note p { margin: 0; font-size: 14.5px; }
+  .note p + p { margin-top: 8px; }
+
+  ul.checks { list-style: none; padding: 0; margin: 8px 0 16px; }
+  ul.checks li {
+    padding: 8px 0 8px 30px; position: relative;
+    border-bottom: 1px solid var(--line-soft); font-size: 14.5px;
+  }
+  ul.checks li:last-child { border-bottom: none; }
+  ul.checks li::before {
+    content: "✓"; position: absolute; left: 4px; top: 8px;
+    color: var(--ok); font-weight: 700;
+  }
+  ul.checks li.x::before { content: "!"; color: var(--danger); }
+
+  footer {
+    max-width: var(--maxw); margin: 40px auto 0; padding: 24px;
+    color: var(--ink-faint); font-size: 13px; border-top: 1px solid var(--line);
+    font-family: var(--mono);
+  }
+</style>
+
+<header class="hero">
+  <p class="eyebrow">SCRIBODO · Payment Gateway</p>
+  <h1>Callback dulu, polling kalau perlu</h1>
+  <p class="lede">Migrasi pembayaran dari <b>Pakasir</b> ke <b>KlikQRIS</b>. Aktivasi membership dan pengiriman produk shop dipicu oleh <b>webhook</b> sebagai jalur utama; kalau callback tidak pernah datang, <b>polling</b> menyelesaikannya sendiri. Dua-duanya aman dari eksekusi ganda.</p>
+</header>
+<div class="rule"></div>
+
+<div class="wrap">
+
+  <h2><span class="num">01</span> Alur lengkap</h2>
+  <p class="sub">Dari user pilih tier sampai membership aktif — dua jalur penyelesaian, satu titik aktivasi.</p>
+
+  <figure>
+    <div class="figframe">
+      <svg viewBox="0 0 860 640" role="img" aria-label="Diagram alur pembayaran KlikQRIS: create invoice mengirim callback_url, user scan qris_url, lalu jalur utama webhook atau jalur fallback polling bertemu di titik double-verify sebelum aktivasi.">
+        <defs>
+          <marker id="ah" markerWidth="9" markerHeight="9" refX="7.5" refY="4" orient="auto">
+            <polygon points="0,0 9,4 0,8" fill="currentColor"/>
+          </marker>
+          <marker id="ah-p" markerWidth="9" markerHeight="9" refX="7.5" refY="4" orient="auto">
+            <polygon points="0,0 9,4 0,8" fill="var(--accent)"/>
+          </marker>
+          <marker id="ah-f" markerWidth="9" markerHeight="9" refX="7.5" refY="4" orient="auto">
+            <polygon points="0,0 9,4 0,8" fill="var(--fallback)"/>
+          </marker>
+        </defs>
+
+        <!-- ===== SETUP COLUMN (top) ===== -->
+        <!-- create invoice -->
+        <g>
+          <rect x="290" y="20" width="280" height="58" rx="9" fill="var(--surface-2)" stroke="var(--line)"/>
+          <text x="430" y="44" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ink)">create_klikqris_invoice()</text>
+          <text x="430" y="63" text-anchor="middle" font-size="11.5" fill="var(--ink-soft)" font-family="var(--mono)">POST /api/qris/create · kirim callback_url</text>
+        </g>
+        <line x1="430" y1="78" x2="430" y2="108" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah)"/>
+
+        <!-- user scans -->
+        <g>
+          <rect x="290" y="108" width="280" height="58" rx="9" fill="var(--surface-2)" stroke="var(--line)"/>
+          <text x="430" y="132" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ink)">User scan QR</text>
+          <text x="430" y="151" text-anchor="middle" font-size="11.5" fill="var(--ink-soft)" font-family="var(--mono)">foto qris_url dikirim ke Telegram</text>
+        </g>
+
+        <!-- split label -->
+        <text x="430" y="190" text-anchor="middle" font-size="11.5" fill="var(--ink-faint)" font-family="var(--mono)">setelah user bayar…</text>
+
+        <!-- branch lines from user box to two columns -->
+        <path d="M430 166 L430 178 Q430 186 422 186 L215 186 Q207 186 207 194 L207 222" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#ah-p)"/>
+        <path d="M430 166 L430 178 Q430 186 438 186 L645 186 Q653 186 653 194 L653 222" fill="none" stroke="var(--fallback)" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ah-f)"/>
+
+        <!-- ===== LEFT: PRIMARY / WEBHOOK ===== -->
+        <text x="207" y="212" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent-ink)" font-family="var(--mono)">JALUR UTAMA</text>
+        <g>
+          <rect x="72" y="222" width="270" height="56" rx="9" fill="var(--accent-soft)" stroke="var(--accent)"/>
+          <text x="207" y="245" text-anchor="middle" font-size="13" font-weight="700" fill="var(--accent-ink)">KlikQRIS → webhook</text>
+          <text x="207" y="263" text-anchor="middle" font-size="11.5" fill="var(--accent-ink)" font-family="var(--mono)">POST /webhook/klikqris</text>
+        </g>
+        <line x1="207" y1="278" x2="207" y2="306" stroke="var(--accent)" stroke-width="2" marker-end="url(#ah-p)"/>
+        <g>
+          <rect x="72" y="306" width="270" height="56" rx="9" fill="var(--surface)" stroke="var(--accent)"/>
+          <text x="207" y="329" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">dispatch_to_main_loop()</text>
+          <text x="207" y="347" text-anchor="middle" font-size="11" fill="var(--ink-soft)" font-family="var(--mono)">thread Flask → event loop utama</text>
+        </g>
+        <line x1="207" y1="362" x2="207" y2="404" stroke="var(--accent)" stroke-width="2" marker-end="url(#ah-p)"/>
+
+        <!-- ===== RIGHT: FALLBACK / POLLING ===== -->
+        <text x="653" y="212" text-anchor="middle" font-size="11" font-weight="700" fill="var(--fallback)" font-family="var(--mono)">FALLBACK (OTOMATIS)</text>
+        <g>
+          <rect x="518" y="222" width="270" height="56" rx="9" fill="var(--fallback-soft)" stroke="var(--fallback)"/>
+          <text x="653" y="245" text-anchor="middle" font-size="13" font-weight="700" fill="var(--fallback)">payment_auto_watcher</text>
+          <text x="653" y="263" text-anchor="middle" font-size="11.5" fill="var(--fallback)" font-family="var(--mono)">loop tiap ±8 dtk</text>
+        </g>
+        <line x1="653" y1="278" x2="653" y2="306" stroke="var(--fallback)" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ah-f)"/>
+        <g>
+          <rect x="518" y="306" width="270" height="56" rx="9" fill="var(--surface)" stroke="var(--fallback)"/>
+          <text x="653" y="329" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">check_klikqris_status()</text>
+          <text x="653" y="347" text-anchor="middle" font-size="11" fill="var(--ink-soft)" font-family="var(--mono)">GET /api/qris/status/{id}</text>
+        </g>
+        <line x1="653" y1="362" x2="653" y2="404" stroke="var(--fallback)" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ah-f)"/>
+
+        <!-- ===== MERGE: double-verify ===== -->
+        <!-- converging lines into center -->
+        <path d="M207 404 L207 420 Q207 428 215 428 L406 428" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#ah-p)"/>
+        <path d="M653 404 L653 420 Q653 428 645 428 L454 428" fill="none" stroke="var(--fallback)" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ah-f)"/>
+
+        <g>
+          <rect x="300" y="432" width="260" height="62" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="1.6"/>
+          <text x="430" y="456" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ink)">Double-verify status</text>
+          <text x="430" y="475" text-anchor="middle" font-size="11" fill="var(--ink-soft)" font-family="var(--mono)">re-cek API · guard status == pending</text>
+          <text x="430" y="489" text-anchor="middle" font-size="10.5" fill="var(--ink-faint)" font-family="var(--mono)">anti-spoof + anti eksekusi ganda</text>
+        </g>
+
+        <!-- reject branch -->
+        <path d="M560 463 L640 463 Q650 463 650 473 L650 520" fill="none" stroke="var(--danger)" stroke-width="1.6" marker-end="url(#ah)"/>
+        <text x="650" y="538" text-anchor="middle" font-size="11" fill="var(--danger)" font-weight="600">tolak / skip</text>
+        <text x="650" y="553" text-anchor="middle" font-size="10.5" fill="var(--ink-faint)" font-family="var(--mono)">bukan pending → berhenti</text>
+
+        <line x1="430" y1="494" x2="430" y2="524" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah)"/>
+
+        <!-- activation -->
+        <g>
+          <rect x="290" y="524" width="280" height="58" rx="9" fill="var(--ok-soft)" stroke="var(--ok)"/>
+          <text x="430" y="548" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ink)">complete_payment()</text>
+          <text x="430" y="567" text-anchor="middle" font-size="11.5" fill="var(--ink-soft)" font-family="var(--mono)">on_payment_completed(payment)</text>
+        </g>
+        <line x1="430" y1="582" x2="430" y2="608" stroke="var(--ok)" stroke-width="2" marker-end="url(#ah)"/>
+        <text x="430" y="626" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ok)">Membership aktif · produk terkirim</text>
+      </svg>
+    </div>
+    <figcaption>Kedua jalur bertemu di satu gerbang <b>double-verify</b>. Jalur mana pun yang lebih dulu sampai akan mengaktivasi; yang datang belakangan tertahan oleh guard <code>status == pending</code>.</figcaption>
+  </figure>
+
+  <div class="legend" aria-hidden="true">
+    <span><i class="swatch sw-primary"></i> Jalur utama (webhook)</span>
+    <span><i class="swatch sw-fallback"></i> Fallback (polling, otomatis)</span>
+    <span><i class="swatch sw-fail"></i> Ditolak / berhenti</span>
+  </div>
+
+  <div class="cards" style="margin-top:24px">
+    <div class="card primary">
+      <h3><span class="tag primary">Utama</span> Webhook</h3>
+      <p>KlikQRIS mem-POST ke <code>/webhook/klikqris</code> begitu QR dibayar. Cepat, hampir real-time. Berjalan di thread Flask, jadi coroutine aktivasi harus dilempar ke event loop utama.</p>
+    </div>
+    <div class="card fallback">
+      <h3><span class="tag fallback">Cadangan</span> Polling</h3>
+      <p>Kalau webhook tak pernah datang (server sempat down, callback gagal, jaringan KlikQRIS), <code>payment_auto_watcher</code> yang berjalan periodik menemukan pembayaran itu dan menyelesaikannya. Tanpa intervensi manual.</p>
+    </div>
+  </div>
+
+  <h2><span class="num">02</span> Kenapa harus <code>dispatch_to_main_loop</code></h2>
+  <p class="sub">Bug paling halus di migrasi ini — dan alasan webhook dulu tidak pernah benar-benar mengaktivasi.</p>
+
+  <p>Server webhook Flask berjalan di <b>thread daemon terpisah</b>. Aktivasi (<code>on_payment_completed</code>, <code>bot.send_message</code>) adalah <b>coroutine</b> yang wajib jalan di event loop utama tempat <code>run_polling</code> hidup. Memanggil <code>asyncio.create_task()</code> dari thread Flask gagal diam-diam — di sana tidak ada running loop.</p>
+
+  <pre><span class="c"># payment.py — simpan referensi loop utama saat startup</span>
+<span class="k">def</span> set_main_loop(loop):        <span class="c"># dipanggil di main.post_init</span>
+    _main_loop = loop
+
+<span class="k">def</span> dispatch_to_main_loop(coro):  <span class="c"># dipanggil dari thread Flask</span>
+    <span class="k">if</span> _main_loop <span class="k">is</span> <span class="k">None</span> <span class="k">or</span> <span class="k">not</span> _main_loop.is_running():
+        coro.close()                <span class="c"># loop belum siap → drop, polling yg selamatkan</span>
+        <span class="k">return</span>
+    asyncio.run_coroutine_threadsafe(coro, _main_loop)</pre>
+
+  <div class="note">
+    <span class="ic">i</span>
+    <p><b>Urutan wajib di <code>main.post_init</code>:</b> <code>set_main_loop(asyncio.get_running_loop())</code> harus dipanggil <b>sebelum</b> <code>start_webhook_server()</code> — kalau webhook datang sebelum loop tersimpan, coroutine di-drop dan polling yang mengambil alih. Tidak ada pembayaran yang hilang.</p>
+  </div>
+
+  <h2><span class="num">03</span> Tiga lapis pengaman</h2>
+  <p class="sub">Webhook datang dari luar dan tidak bisa dipercaya begitu saja. Aktivasi hanya terjadi kalau ketiganya lolos.</p>
+
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr><th>Lapisan</th><th>Cara kerja</th><th>Mencegah</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>Double-verify</b></td>
+          <td>Payload webhook "SUCCESS" <b>tidak dipercaya</b>; status di-cek ulang lewat <code>check_klikqris_status()</code> ke API resmi sebelum aktivasi.</td>
+          <td>Webhook palsu / spoof mengaktifkan membership gratis.</td>
+        </tr>
+        <tr>
+          <td><b>Idempotency</b></td>
+          <td>Guard <code>status == pending</code> di dua jalur. Order yang sudah <code>completed</code> langsung di-skip.</td>
+          <td>Aktivasi ganda saat webhook <i>dan</i> polling sama-sama sampai.</td>
+        </tr>
+        <tr>
+          <td><b>Amount guard</b></td>
+          <td>Nominal yang dibayar dicek ≥ total tagihan sebelum diterima.</td>
+          <td>Bayar kurang tapi tetap dianggap lunas.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note warn">
+    <span class="ic">!</span>
+    <p><b>Signature webhook = best-effort (log-only).</b> Skema tanda tangan KlikQRIS belum terdokumentasi, jadi verifikasi signature hanya dicatat ke log, tidak menolak request. Keamanan sesungguhnya bertumpu pada <b>double-verify</b> ke API — bukan pada signature.</p>
+  </div>
+
+  <h2><span class="num">04</span> Endpoint &amp; fungsi</h2>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Peran</th><th>Endpoint / Fungsi</th><th>File</th></tr></thead>
+      <tbody>
+        <tr><td>Buat invoice QRIS</td><td><code>POST /api/qris/create</code> · <code>create_klikqris_invoice()</code></td><td>payment.py</td></tr>
+        <tr><td>Cek status (polling &amp; verify)</td><td><code>GET /api/qris/status/{order_id}</code> · <code>check_klikqris_status()</code></td><td>payment.py</td></tr>
+        <tr><td>Terima callback</td><td><code>POST /webhook/klikqris</code> · <code>klikqris_webhook()</code></td><td>payment.py</td></tr>
+        <tr><td>Jembatan thread → loop</td><td><code>dispatch_to_main_loop()</code> · <code>_handle_webhook_success()</code></td><td>payment.py</td></tr>
+        <tr><td>Polling fallback</td><td><code>payment_auto_watcher()</code></td><td>handlers.py</td></tr>
+        <tr><td>Titik aktivasi</td><td><code>on_payment_completed(payment)</code></td><td>handlers.py</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note">
+    <span class="ic">i</span>
+    <p><b>KlikQRIS mengirim gambar QR, bukan string mentah.</b> Response memberi <code>qris_url</code> (PNG) yang langsung dikirim sebagai foto ke Telegram. Tidak ada generate QR dari <code>qris_string</code> lagi (pola lama Pakasir sudah dibuang).</p>
+  </div>
+
+  <div class="note">
+    <span class="ic">i</span>
+    <p><b>Nominal datang sebagai string desimal.</b> KlikQRIS mengirim <code>total_amount</code> berupa <code>"2138.00"</code>, jadi <code>int()</code> mentah crash. Semua nominal dinormalkan lewat <code>_to_int_amount()</code> (parse via <code>float</code> lalu bulatkan) sebelum dipakai — di create-invoice maupun di amount-guard webhook.</p>
+  </div>
+
+  <h2><span class="num">05</span> Status migrasi</h2>
+  <ul class="checks">
+    <li>Membership &amp; shop dua-duanya jalan lewat KlikQRIS</li>
+    <li>Webhook memicu aktivasi lintas-thread (diverifikasi: dispatch dari <span class="mono">FlaskWebhookThread</span> tereksekusi di <span class="mono">MainThread</span>)</li>
+    <li>Polling fallback idempoten &amp; otomatis</li>
+    <li>Kolom <code>gateway_signature</code> ditambah ke tabel <code>payments</code> (migrasi idempotent)</li>
+    <li>Semua pemanggil Pakasir lama (<code>create_invoice</code>, <code>check_invoice_status</code>, <code>PAKASIR_*</code>, <code>generate_qr_url</code>) sudah dibuang</li>
+    <li class="x">Isi <code>KLIKQRIS_API_KEY</code> &amp; <code>KLIKQRIS_MERCHANT_ID</code> asli di <code>config.py</code> — masih placeholder, blocker runtime</li>
+    <li class="x"><code>products.json</code> korup (baris 10) — isu data terpisah, di luar scope payment</li>
+  </ul>
+
+</div>
+
+<footer>
+  SCRIBODO · dokumentasi alur pembayaran KlikQRIS · referensi implementasi: VITACIMIN src/payments
+</footer>
